@@ -23,6 +23,7 @@ class WP_Webhooks_Pro_Helpers {
 	 */
 	const DISMISSIBLE_NOTIFICATIONS = array(
 		'wpwh_abilities_notification',
+		'wpwh_abilities_management_notification',
 		'wpwh_bf_2026',
 		'wpwh_payload_policy_notification',
 	);
@@ -981,18 +982,30 @@ class WP_Webhooks_Pro_Helpers {
             echo '<div style="max-width: 1270px; margin-left: auto; margin-right: auto;">' . $this->create_admin_notice( $message, 'info', false, 'wpwh_bf_2026' ) . '</div>';
         }
 
-        // abilities notice - make users aware that actions can be exposed as WordPress abilities
-        // - shown to everyone, but only plugin managers get the button, since the actions tab needs the plugin capability
-        $message  = '<p><strong>' . esc_html__( 'Your WP Webhooks actions can now be WordPress abilities', 'wp-webhooks' ) . '</strong></p>';
-        $message .= '<p>' . esc_html__( 'Any action, like creating a user or updating an order, can be registered as a WordPress ability. An AI assistant connected to your site through an MCP server can then discover it and run it.', 'wp-webhooks' ) . '</p>';
-        $message .= '<p>' . esc_html__( 'Nothing is exposed until you turn it on. Open an action, expand "Expose as Ability," and pick the capability callers need. Each request runs as a real WordPress user and has to have that capability.', 'wp-webhooks' ) . '</p>';
+        // abilities notice - make users aware that actions can be exposed as WordPress abilities, including the management abilities
+        // - shown to everyone, but only plugin managers get the buttons, since the actions and settings tabs need the plugin capability
+        // - the dismiss key changed when the management abilities were added, so the notice is shown again to users who dismissed the first version
+        $message  = '<p><strong>' . esc_html__( 'Let AI assistants work with WP Webhooks', 'wp-webhooks' ) . '</strong></p>';
+        $message .= '<p>' . esc_html__( 'Turn any action, like creating a user or updating an order, into a WordPress ability. An AI assistant connected to your site can then find it and run it. Nothing is exposed until you switch it on: open an action, expand “Expose as Ability” and choose who can use it.', 'wp-webhooks' ) . '</p>';
+        $message .= '<p><strong>' . esc_html__( 'New: let an assistant help set up WP Webhooks.', 'wp-webhooks' ) . '</strong> ' . esc_html__( 'It can list your triggers and actions, create webhook URLs and check your logs. To get started, allow the assistant under Settings → Danger Zone. Webhooks the assistant creates stay inactive until you review and activate them.', 'wp-webhooks' ) . '</p>';
+
+        $buttons = '';
 
         if( current_user_can( WPWHPRO()->settings->get_admin_cap( 'abilities_notice' ) ) ){
             $actions_url = admin_url( 'admin.php?page=' . WPWHPRO()->settings->get_page_name() . '&wpwhprovrs=receive-data&wpwh-action=create_user#nav-webhook-actions' );
-            $message .= '<p><a class="button-primary" href="' . esc_url( $actions_url ) . '">' . esc_html__( 'Browse my actions', 'wp-webhooks' ) . '</a></p>';
+            $buttons .= '<a class="button-primary" href="' . esc_url( $actions_url ) . '">' . esc_html__( 'Browse my actions', 'wp-webhooks' ) . '</a> ';
         }
 
-        echo '<div style="max-width: 1270px; margin-left: auto; margin-right: auto;">' . $this->create_admin_notice( $message, 'info', false, 'wpwh_abilities_notification' ) . '</div>';
+        if( current_user_can( WPWHPRO()->settings->get_admin_cap( 'abilities_notice_management' ) ) ){
+            $settings_url = admin_url( 'admin.php?page=' . WPWHPRO()->settings->get_page_name() . '&wpwhprovrs=settings' );
+            $buttons .= '<a class="button" href="' . esc_url( $settings_url ) . '">' . esc_html__( 'Management settings', 'wp-webhooks' ) . '</a>';
+        }
+
+        if( $buttons !== '' ){
+            $message .= '<p>' . $buttons . '</p>';
+        }
+
+        echo '<div style="max-width: 1270px; margin-left: auto; margin-right: auto;">' . $this->create_admin_notice( $message, 'info', false, 'wpwh_abilities_management_notification' ) . '</div>';
 
         // payload policy notice — make existing users aware of the new sensitive-field control
         // - shown only to plugin managers who already have trigger webhooks (existing webhooks still send the full payload)
